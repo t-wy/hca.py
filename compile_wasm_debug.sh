@@ -1,0 +1,1 @@
+cd hca_src && em++ -o ../HCADecoder.js clHCA.cpp HCADecoder.cpp -O3 -sSTACK_SIZE=5MB -sALLOW_MEMORY_GROWTH=1 -g3 -sASSERTIONS=2 -fsanitize=address -sMODULARIZE -sEXPORT_ES6 -sEXPORTED_RUNTIME_METHODS="['FS', 'callMain']" -sINVOKE_RUN=0 ; cd ..
