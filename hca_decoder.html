@@ -1,0 +1,50 @@
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	</head>
+	<body>
+        <input type="file" id="file_upload"><br>
+        <audio id="audio_player" controls></audio>
+        <script type="module">
+            import { createHCABlobURL } from './hca_decoder.js';
+            window.createHCABlobURL = createHCABlobURL;
+        </script>
+		<script>
+            const file_input = document.getElementById('file_upload');
+            const audio_player = document.getElementById('audio_player');
+            var currentBlobURL = null;
+
+            file_input.addEventListener("dragover", function (ev) {
+                ev.preventDefault();
+            });
+
+            file_input.addEventListener("drop", function (ev) {
+                ev.preventDefault();
+                if (ev.dataTransfer.files.length > 0) {
+                    file_input.files = ev.dataTransfer.files;
+                    file_input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+
+            file_input.addEventListener("change", function (ev) {
+                if (file_input.files.length === 0) return;
+                file_input.files[0].arrayBuffer().then(
+                    function (arrayBuffer) {
+                        createHCABlobURL(arrayBuffer).then(function (blobURL) {
+                            playBlob(audio_player, blobURL);
+                        });
+                    }
+                );
+            });
+
+            function playBlob(audio_player, blobURL) {
+                if (currentBlobURL !== null) {
+                    URL.revokeObjectURL(currentBlobURL);
+                };
+                currentBlobURL = blobURL;
+                audio_player.src = blobURL;
+            }
+		</script>
+	</body>
+</html>
