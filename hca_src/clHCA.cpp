@@ -604,7 +604,7 @@ bool clHCA::DecodeToWavefileStream(void* fpHCA, const char* filenameWAV, float v
 	stHeader headerBE = header; // keep the header before bswap
 	header.dataOffset = bswap(header.dataOffset);
 	if (header.dataOffset < sizeof(stHeader)) return false;
-	unsigned char* data1 = new unsigned char[header.dataOffset];
+	unsigned char* data1 = new unsigned char[header.dataOffset + 8](); // prevent heap-buffer-overflow read
 	if (!data1) { fclose(fp1); return false; }
 	memcpy(data1, &headerBE, sizeof(stHeader)); // reuse bytes already read
 	// fseek(fp1, address, SEEK_SET);
@@ -737,7 +737,7 @@ bool clHCA::DecodeToWavefileStream(void* fpHCA, const char* filenameWAV, float v
 	case 24:modeFunction = DecodeToWavefile_DecodeMode24bit; break;
 	case 32:modeFunction = DecodeToWavefile_DecodeMode32bit; break;
 	}
-	unsigned char* data2 = new unsigned char[_blockSize];
+	unsigned char* data2 = new unsigned char[_blockSize + 8](); // prevent heap-buffer-overflow read
 	if (!data2) { delete[] data1; fclose(fp2); return false; }
 	if (seekable) {
 		unsigned int address2 = ftell(fp1);
@@ -784,7 +784,7 @@ bool clHCA::DecodeToWavefileStream(void* fpHCA, const char* filenameWAV, float v
 		}
 
 		// backup all loop data to RAM
-		unsigned char* loopCache = new unsigned char[loopBlockCount * _blockSize];
+		unsigned char* loopCache = new unsigned char[loopBlockCount * _blockSize + 8](); // prevent heap-buffer-overflow read
 		if (!loopCache) { delete[] data2; delete[] data1; fclose(fp2); return false; }
 
 		if (!DecodeToWavefile_PopulateCache(
@@ -1023,6 +1023,11 @@ void clHCA::clCipher::Init1(void) {
 	_table[0] = 0;
 	_table[0xFF] = 0xFF;
 }
+
+static unsigned char x(unsigned char a, unsigned char b) {
+	return static_cast<unsigned char>(a ^ b);
+}
+
 void clHCA::clCipher::Init56(unsigned long long key) {
 
 	// テーブル1を生成
@@ -1035,14 +1040,14 @@ void clHCA::clCipher::Init56(unsigned long long key) {
 
 	// テーブル2
 	unsigned char t2[0x10] = {
-		t1[1],t1[1] ^ t1[6],
-		t1[2] ^ t1[3],t1[2],
-		t1[2] ^ t1[1],t1[3] ^ t1[4],
-		t1[3],t1[3] ^ t1[2],
-		t1[4] ^ t1[5],t1[4],
-		t1[4] ^ t1[3],t1[5] ^ t1[6],
-		t1[5],t1[5] ^ t1[4],
-		t1[6] ^ t1[1],t1[6],
+		t1[1], x(t1[1], t1[6]), 
+		x(t1[2], t1[3]), t1[2], 
+		x(t1[2], t1[1]), x(t1[3], t1[4]), 
+		t1[3], x(t1[3], t1[2]), 
+		x(t1[4], t1[5]), t1[4], 
+		x(t1[4], t1[3]), x(t1[5], t1[6]), 
+		t1[5], x(t1[5], t1[4]), 
+		x(t1[6], t1[1]), t1[6], 
 	};
 
 	// テーブル3
@@ -1548,7 +1553,7 @@ void clHCA::stChannel::Decode3(unsigned int a, unsigned int b, unsigned int c, u
 			0x4B11C3D3,0x4B4238D2,0x4B8164D2,0x4BAC6897,0x4BE5B907,0x4C190B88,0x4C4BEC15,0x00000000,
 		}
 	};
-	if (min <= 0 && vcount > 0 && ncount > 0 & (!e || type == 1)) {
+	if (min <= 0 && vcount > 0 && ncount > 0 && (!e || type == 1)) {
 		int ri, ni, vi, sn, sv, si;
 		static float* listFloat = (float*)listInt[0];
 		for (unsigned int i = 0; i < ncount; i++) {
@@ -1588,7 +1593,7 @@ void clHCA::stChannel::Decode3(unsigned int a, unsigned int b, unsigned int c, u
 // デコード第四段階
 //   ブロックデータ修正その２
 //--------------------------------------------------
-void clHCA::stChannel::Decode4(int index, unsigned int a, unsigned int b, unsigned int c, unsigned int d) {
+void clHCA::stChannel::Decode4(int index, unsigned int a, unsigned int b, unsigned int c, unsigned int _d) {
 	if (type == 1) {
 		static unsigned int listInt[] = {
 			0x40000000,0x3FEDB6DB,0x3FDB6DB7,0x3FC92492,0x3FB6DB6E,0x3FA49249,0x3F924925,0x3F800000,
@@ -1603,7 +1608,7 @@ void clHCA::stChannel::Decode4(int index, unsigned int a, unsigned int b, unsign
 			*(s++) = *s * f1;
 		}
 	}
-	if (type == 1 & d) {
+	if (type == 1 && _d) {
 		unsigned int ratio0 = 0x3F3504F3;
 		float ratio = *(float*)&ratio0;
 		float* s = &block[b];

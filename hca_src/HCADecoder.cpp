@@ -95,6 +95,8 @@ int main(int argc, char* argv[]) {
 		_setmode(_fileno(stdout), _O_BINARY);
 	#endif
 
+	static char empty[] = "";
+
 	// コマンドライン解析
 	unsigned int count = 0;
 	char* filenameOut = NULL;
@@ -136,7 +138,7 @@ int main(int argc, char* argv[]) {
 	if (!count) {
 		// fprintf(stderr, "Error: 入力ファイルを指定してください。\n");
 		// return -1;
-		argv[0] = ""; // stdin
+		argv[0] = empty; // stdin
 		count = 1;
 	}
 
@@ -166,7 +168,7 @@ int main(int argc, char* argv[]) {
 				};
 				filenameOut = path;
 			} else {
-				filenameOut = ""; // stdout
+				filenameOut = empty; // stdout
 			}
 		}
 
