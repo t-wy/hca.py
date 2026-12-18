@@ -65,6 +65,9 @@
                     );
                         action.then(function (blobURL) {
                             playBlob(audio_player, blobURL);
+                        }).catch(function (error) {
+                            console.error(error);
+                            alert("Cannot Decode HCA: " + error.message);
                         });
                     }
                 );
