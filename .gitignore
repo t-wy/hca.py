@@ -5,5 +5,5 @@ test/**
 **.wav
 HCADecoder
 HCADecoder.exe
-HCADecoder.js
-HCADecoder.wasm
+**/HCADecoder.js
+**.wasm
