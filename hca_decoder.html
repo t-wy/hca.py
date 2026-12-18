@@ -2,13 +2,39 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>HCA Decoder Demo</title>
+		<link rel="stylesheet" type="text/css" href="https://twy.name/style.css">
 	</head>
 	<body>
-        <input type="file" id="file_upload"><br>
-        <audio id="audio_player" controls></audio>
+		<div id="main">
+			<h1>HCA Decoder Demo</h1>
+            HCA File: <input type="file" id="file_upload"><br>
+            <input type="checkbox" id="checkbox_use_key"> <label for="checkbox_use_key">Use Key: </label> <input id="hca_key"> (Use decimal or 0x[hex string])
+            <hr>
+            <audio id="audio_player" controls></audio>
+		</div>
         <script type="module">
             import { createHCABlobURL } from './hca_decoder.js';
             window.createHCABlobURL = createHCABlobURL;
+        </script>
+		<script>
+            const checkbox_use_key = document.getElementById('checkbox_use_key');
+            const hca_key = document.getElementById('hca_key');
+            function getKey() {
+                if (!checkbox_use_key.checked) return null;
+                var keyRaw = hca_key.value;
+                try {
+                    if (keyRaw.slice(0, 2).toLowerCase() === "0x") {
+                        var result = keyRaw.slice(2);
+                        if (isNaN(+keyRaw)) throw new Error();
+                        return result;
+                    };
+                    return BigInt(keyRaw).toString(16);
+                } catch {
+                    alert("Invalid key specified: " + keyRaw);
+                    return null;
+                }
+            }
         </script>
 		<script>
             const file_input = document.getElementById('file_upload');
@@ -29,9 +55,15 @@
 
             file_input.addEventListener("change", function (ev) {
                 if (file_input.files.length === 0) return;
+                var key = getKey();
                 file_input.files[0].arrayBuffer().then(
                     function (arrayBuffer) {
-                        createHCABlobURL(arrayBuffer).then(function (blobURL) {
+                        var action = (
+                            key === null ?
+                            createHCABlobURL(arrayBuffer) :
+                            createHCABlobURL(arrayBuffer, "-k", key)
+                    );
+                        action.then(function (blobURL) {
                             playBlob(audio_player, blobURL);
                         });
                     }
