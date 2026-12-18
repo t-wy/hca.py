@@ -1,4 +1,4 @@
-import createModule from './HCADecoder.js';
+import createModule from './dist/decoder.js';
 
 export async function convertHCA() {
     const argv = arguments;
