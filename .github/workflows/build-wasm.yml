@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Check out code
@@ -19,10 +21,35 @@ jobs:
           version: 'latest'
 
       - name: Compile using em++
-        run: em++ -o dist/decoder.js hca_src/clHCA.cpp hca_src/HCADecoder.cpp -O3 -sSTACK_SIZE=5MB -sALLOW_MEMORY_GROWTH=1 -sMODULARIZE -sEXPORT_ES6 -sEXPORTED_RUNTIME_METHODS="['FS', 'callMain']" -sINVOKE_RUN=0
+        run: mkdir -p dist && em++ -o dist/decoder.js hca_src/clHCA.cpp hca_src/HCADecoder.cpp -O3 -sSTACK_SIZE=5MB -sALLOW_MEMORY_GROWTH=1 -sMODULARIZE -sEXPORT_ES6 -sEXPORTED_RUNTIME_METHODS="['FS', 'callMain']" -sINVOKE_RUN=0
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           name: wasm-output
           path: dist/
+
+      - name: Get the previous commit message
+        id: get-commit-message
+        run: |
+          COMMIT_MSG="$(git log -1 --pretty=%B)"
+          TITLE="$(echo "$COMMIT_MSG" | head -n1)"
+          BODY="$(echo "$COMMIT_MSG" | tail -n +2)"
+
+          {
+            echo "TITLE<<EOF"
+            echo "$TITLE"
+            echo "EOF"
+            echo "BODY<<EOF"
+            echo "$BODY"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+      - name: Commit and push artifacts
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
+          git add -f dist/
+          git commit -m "${{ steps.get-commit-message.outputs.TITLE }}" -m "${{ steps.get-commit-message.outputs.BODY }}" || echo "No changes to commit"
+          git push
